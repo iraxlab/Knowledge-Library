@@ -1,0 +1,9 @@
+const p=require('puppeteer-core');(async()=>{const b=await p.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--no-proxy-server']});const g=await b.newPage();await g.setViewport({width:1200,height:850});
+const bad=[];g.on('pageerror',e=>bad.push('ERR '+e));g.on('requestfailed',r=>{if(r.url().includes('8124'))bad.push('FAIL '+r.url())});g.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});
+const U='http://localhost:8124/';await g.goto(U);await g.waitForSelector('.tile');console.log(await g.$eval('#count',e=>e.textContent),await g.$$eval('.tile',x=>x.length));await g.screenshot({path:'/tmp/work/home.png'});
+await g.type('#q','kundalini');console.log('search',await g.$$eval('.tile',x=>x.length));await g.$eval('#q',e=>e.value='');
+const slugs=await g.evaluate(()=>LIST.map(b=>b.slug));let figs=0;
+for(const s of slugs){await g.evaluate(s=>{document.querySelector('#main').innerHTML='';location.hash='#'+s},s);await g.waitForSelector('.doc h1',{timeout:15000});await g.waitForFunction(()=>!document.querySelector('img[data-fig]')&&document.querySelector('.cover')?.naturalWidth>0,{timeout:15000}).catch(()=>bad.push('figs/cover '+s));
+const r=await g.evaluate(async s=>{const e=getPdf(s);if(!e.data)await e.wait;return [document.querySelector('h1').textContent,e.data.size,document.querySelectorAll('.fig img').length]},s);figs+=r[2];if(/not found/.test(r[0])||r[1]<1000)bad.push(s);if(s=='traction')await g.screenshot({path:'/tmp/work/book.png'})}
+console.log('books',slugs.length,'figs',figs);await g.evaluate(()=>location.hash='#/prayers');await g.waitForSelector('.pray');console.log('prayers',await g.$$eval('.pray',x=>x.length));
+await g.setViewport({width:390,height:800,isMobile:true});await g.evaluate(()=>location.hash='#/');await g.waitForSelector('.tile');await g.screenshot({path:'/tmp/work/mob.png'});console.log('BAD',bad);await b.close()})()
